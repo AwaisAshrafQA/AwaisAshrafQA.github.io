@@ -1002,5 +1002,86 @@ html.arrive-back body{transform-origin:left center;animation:bookArriveBack .9s 
   sync(); b.addEventListener('click', () => setTimeout(sync));
   if (mq.addEventListener) mq.addEventListener('change', sync);
 })();
-</script></body>
+</script>
+<!-- ===== motion layer: scroll reveals and micro-interactions ===== -->
+<style>
+.scrollbar{position:fixed;left:0;top:0;height:3px;width:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#7c3aed,#22d3ee);z-index:200;pointer-events:none}
+html.anim .rv{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--rv,0)*70ms)}
+html.anim .rv.in{opacity:1;transform:none}
+html.anim .rv.zoom{transform:scale(.94)}
+html.anim .rv.zoom.in{transform:none}
+html.anim .timeline::before{transform:scaleX(0);transform-origin:left;transition:transform 1.4s cubic-bezier(.2,.7,.2,1) .2s}
+html.anim .timeline.in::before{transform:none}
+@media (max-width:760px){html.anim .timeline::before{transform:scaleY(0);transform-origin:top}}
+html.anim .tags span,html.anim .chips span{opacity:0;transform:translateY(10px) scale(.96);transition:opacity .45s,transform .45s,background .2s,color .2s;transition-delay:calc(var(--ci,0)*28ms)}
+html.anim .in .tags span,html.anim .in .chips span,html.anim .tags.in span,html.anim .chips.in span{opacity:1;transform:none}
+.ts-list li{transition:transform .25s,color .2s}
+.ts-list li:hover{transform:translateY(-4px)}
+.ts-list li:hover svg{animation:wiggle .5s}
+@keyframes wiggle{30%{transform:rotate(-10deg) scale(1.1)}60%{transform:rotate(8deg) scale(1.1)}}
+.btn{position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);animation:sheen 5s ease-in-out 1.5s infinite}
+@keyframes sheen{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.btn svg{transition:transform .25s}
+.btn:hover svg{transform:translateX(3px)}
+.glance .photo img{animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.03)}}
+.job,.metric,.cred,.case,.agent,.pr,.hos-steps li{will-change:transform}
+.tilt{transition:transform .25s ease,box-shadow .25s}
+.label{position:relative}
+html.anim .head .label::after{content:"";display:block;height:2px;width:0;margin-top:6px;background:linear-gradient(90deg,#7c3aed,#22d3ee);transition:width .9s cubic-bezier(.2,.7,.2,1) .25s}
+html.anim .head.in .label::after{width:42px}
+@media (prefers-reduced-motion:reduce){.scrollbar{display:none}html.anim .rv,html.anim .tags span,html.anim .chips span{opacity:1!important;transform:none!important;transition:none!important}.btn.primary::after,.glance .photo img{animation:none}}
+</style>
+<div class="scrollbar" id="scrollbar" aria-hidden="true"></div>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const bar = document.getElementById('scrollbar');
+  const onScroll = () => { const h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = 'scaleX(' + (h > 0 ? scrollY / h : 0) + ')'; };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (reduce || !('IntersectionObserver' in window)) return;
+  document.documentElement.classList.add('anim');
+
+  const groups = ['.head', '.about > *', '.ts-list li', '#results .metric', '.timeline li', '.job', '.skill', '.domains', '.cred', '.uae-card', '.contact-grid > *', '.case', '.principles .pr', '.kit', '.oss-bar', '.agents .agent', '.pipe .step', '.hos-stage', '.hos-ba > *', '.hos-steps li', '.hos-out > div'];
+  const seen = new Set();
+  groups.forEach(sel => document.querySelectorAll(sel).forEach(el => {
+    if (seen.has(el) || el.closest('.hero')) return;
+    seen.add(el);
+    el.classList.add('rv');
+    if (el.matches('.hos-stage,.case,.oss-bar')) el.classList.add('zoom');
+    const sibs = [...el.parentElement.children].filter(c => c.matches(sel));
+    el.style.setProperty('--rv', Math.min(sibs.indexOf(el), 8));
+  }));
+  document.querySelectorAll('.tags, .chips').forEach(t => [...t.children].forEach((c, i) => c.style.setProperty('--ci', Math.min(i, 24))));
+
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const el = e.target; el.classList.add('in'); io.unobserve(el);
+    if (el.classList.contains('rv')) setTimeout(() => { el.classList.remove('rv', 'zoom'); el.style.removeProperty('--rv'); }, 1500);
+  }), { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  document.querySelectorAll('.rv, .timeline, .tags, .chips').forEach(el => io.observe(el));
+
+  // Skills rendered by script may arrive after this runs: observe late additions too
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    n.querySelectorAll?.('.tags, .chips').forEach(t => { [...t.children].forEach((c, i) => c.style.setProperty('--ci', Math.min(i, 24))); io.observe(t); });
+    if (n.matches?.('.skill')) { n.classList.add('rv'); n.style.setProperty('--rv', Math.min([...n.parentElement.children].indexOf(n), 8)); io.observe(n); }
+  }))).observe(document.body, { childList: true, subtree: true });
+
+  // gentle 3D tilt on cards for mouse users
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const cards = document.querySelectorAll('.job, .cred, .case, .agent, .metric, .hos-steps li, .principles .pr');
+    cards.forEach(c => {
+      c.classList.add('tilt');
+      c.addEventListener('mousemove', e => {
+        const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        c.style.transform = `perspective(900px) rotateX(${(-y * 4).toFixed(2)}deg) rotateY(${(x * 5).toFixed(2)}deg) translateY(-3px)`;
+      });
+      c.addEventListener('mouseleave', () => { c.style.transform = ''; });
+    });
+  }
+})();
+</script>
+</body>
 </html>
