@@ -43,10 +43,11 @@
   const get = () => { try { return sessionStorage.getItem(KEY); } catch (e) { return null; } };
   const set = v => { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch (e) {} };
   const isAi = p => /(^|\/)ai\.html$/.test(p);
+  const VT = 'onpagereveal' in window && window.CSS && CSS.supports('view-transition-name: a');
   const arrived = get();
   if (arrived) {
     set(null);
-    if (!reduce) {
+    if (!reduce && !VT) {
       root.classList.add('arrive', 'arrive-' + arrived);
       setTimeout(() => root.classList.remove('arrive', 'arrive-forward', 'arrive-back'), 1000);
     }
@@ -56,7 +57,7 @@
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
     const url = new URL(a.getAttribute('href'), location.href); if (url.origin !== location.origin || url.pathname === location.pathname) return;
     const dir = isAi(url.pathname) && !isAi(location.pathname) ? 'forward' : (!isAi(url.pathname) && isAi(location.pathname) ? 'back' : null);
-    if (!dir) return;
+    if (!dir || VT) return;
     set(dir);
     if (reduce) return;
     e.preventDefault();
@@ -369,6 +370,36 @@ html.arrive-forward body{transform-origin:right center;animation:bookArrive .9s 
 html.arrive-back body{transform-origin:left center;animation:bookArriveBack .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes bookArrive{0%{transform:rotateY(6deg) scale(.985);opacity:.35;filter:brightness(.85)}100%{transform:none;opacity:1;filter:none}}
 @keyframes bookArriveBack{0%{transform:rotateY(-6deg) scale(.985);opacity:.35;filter:brightness(.85)}100%{transform:none;opacity:1;filter:none}}</style>
+<script>
+(() => {
+  try {
+    const r = document.documentElement, v = new URLSearchParams(location.search).get('view');
+    if (v === 'recruiter') r.classList.add('recruiter', 'calm');
+    else if (localStorage.getItem('aa-calm') === '1') r.classList.add('calm');
+  } catch (e) {}
+})();
+</script>
+<style>
+/* smooth page-to-page transition (browsers with cross-document view transitions) */
+@view-transition { navigation: auto; types: page; }
+.nav { view-transition-name: site-nav; }
+html:active-view-transition-type(page)::view-transition-old(root) { animation: aaVtOut .28s ease both; }
+html:active-view-transition-type(page)::view-transition-new(root) { animation: aaVtIn .45s cubic-bezier(.2,.7,.2,1) both; }
+html:active-view-transition-type(page)::view-transition-group(site-nav) { animation-duration: .45s; }
+@keyframes aaVtOut { to { opacity: 0; transform: translateY(-10px) scale(.992); } }
+@keyframes aaVtIn { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+html.calm::view-transition-old(root), html.calm::view-transition-new(root), html.calm::view-transition-group(site-nav) { animation: none !important; }
+/* calm mode: decorative motion off, content shown at once */
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+html.calm #gl, html.calm #grain, html.calm .head .blob, html.calm .bug, html.calm .bugmsg, html.calm .m5-sky, html.calm .m5-glare, html.calm .spot, html.calm .uae-card .shine, html.calm .m5-cf { display: none !important; }
+html.calm .head h2, html.calm .tilt { transform: none !important; }
+html.calm .hero .mesh { opacity: 1 !important; }
+html.calm [style*="translate:"], html.calm a.btn, html.calm button.btn { translate: none !important; }
+/* recruiter view hides the page until the summary is drawn */
+html.recruiter body > *:not(#rv):not(script):not(style):not(.k-ov):not(.m5-tov) { display: none !important; }
+html.recruiter body { background: var(--bg, #fff); }
+</style>
 </head>
 <body>
 <style>
@@ -397,7 +428,7 @@ html.arrive-back body{transform-origin:left center;animation:bookArriveBack .9s 
 <script>
 (() => {
   const el = document.getElementById('intro');
-  let skip = document.documentElement.classList.contains('arrive') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let skip = document.documentElement.classList.contains('arrive') || document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   try { if (sessionStorage.getItem('aaIntro')) skip = true; else sessionStorage.setItem('aaIntro', '1'); } catch (e) { skip = true; }
   if (skip) { el.remove(); return; }
   const pct = document.getElementById('introPct'), t0 = performance.now();
@@ -468,8 +499,10 @@ html.arrive-back body{transform-origin:left center;animation:bookArriveBack .9s 
       x.closePath(); x.fillStyle = t.fill; x.fill(); x.strokeStyle = t.stroke; x.lineWidth = 1; x.stroke();
     }
   };
-  const loop = time => { render(time); if (running) raf = requestAnimationFrame(loop); };
-  const start = () => { if (reduce || w < 920 || running || !visible || document.hidden) return; running = true; raf = requestAnimationFrame(loop); };
+  const idle = () => c.style.opacity === '0' || document.documentElement.classList.contains('calm');
+  const loop = time => { if (idle()) { running = false; return; } render(time); if (running) raf = requestAnimationFrame(loop); };
+  const start = () => { if (reduce || w < 920 || running || !visible || document.hidden || idle()) return; running = true; raf = requestAnimationFrame(loop); };
+  window.addEventListener('aacalm', () => { idle() ? stop() : start(); });
   const stop = () => { running = false; cancelAnimationFrame(raf); };
   const refresh = () => { build(); render(performance.now()); if (w < 920) stop(); else start(); };
   refresh();
@@ -1257,15 +1290,6 @@ html.anim .head.in .label::after{width:42px}
 .cases.hz{display:flex!important;gap:24px;width:max-content;will-change:transform}
 .cases.hz>.case{width:min(1020px,80vw);flex:none}
 
-/* custom cursor */
-.cur-dot,.cur-ring{position:fixed;left:0;top:0;z-index:300;pointer-events:none;border-radius:50%;opacity:0;transition:opacity .3s}
-.cur-dot{width:8px;height:8px;margin:-4px 0 0 -4px;background:#a78bfa}
-.cur-ring{width:36px;height:36px;margin:-18px 0 0 -18px;border:1.5px solid rgba(167,139,250,.8);display:grid;place-items:center;font:600 11px var(--f-body,system-ui);color:#fff;transition:opacity .3s,width .25s,height .25s,margin .25s,background .25s,border-color .25s}
-.cur-on .cur-dot,.cur-on .cur-ring{opacity:1}
-.cur-ring.big{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(139,92,246,.12)}
-.cur-ring.view{width:78px;height:78px;margin:-39px 0 0 -39px;background:rgba(124,58,237,.85);border-color:transparent}
-.cur-ring span{opacity:0;transition:opacity .2s}
-.cur-ring.view span{opacity:1}
 
 /* layered photo depth */
 .glance .photo{position:relative}
@@ -1361,28 +1385,15 @@ html.anim .head.in .label::after{width:42px}
   const lro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('on'); lro.unobserve(e.target); } }), { threshold: 0.2 });
   lrTargets.forEach(p => lro.observe(p));
 
-  /* ---------- custom cursor ---------- */
-  if (fine) {
-    document.body.insertAdjacentHTML('beforeend', '<div class="cur-dot" aria-hidden="true"></div><div class="cur-ring" aria-hidden="true"><span>View</span></div>');
-    const dot = $('.cur-dot'), ring = $('.cur-ring');
-    let mx = -100, my = -100, rx = -100, ry = -100;
-    addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.transform = `translate(${mx}px,${my}px)`; document.body.classList.add('cur-on'); }, { passive: true });
-    document.addEventListener('mouseleave', () => document.body.classList.remove('cur-on'));
-    const loop = () => { rx += (mx - rx) * .18; ry += (my - ry) * .18; ring.style.transform = `translate(${rx}px,${ry}px)`; requestAnimationFrame(loop); };
-    loop();
-    addEventListener('mouseover', e => {
-      const t = e.target;
-      ring.classList.toggle('view', !!t.closest('.case, .job, .agent, .hos-steps li') && !t.closest('a, button'));
-      ring.classList.toggle('big', !!t.closest('a, button, input, [role=button]'));
-    });
-  }
-
   /* ---------- layered photo depth + rotating ring ---------- */
   const photo = $('.glance .photo'), pimg = photo && photo.querySelector('img'), hero = $('.hero');
   if (photo && hero) {
-    let a = 0;
-    const spinRing = () => { a = (a + .4) % 360; photo.style.setProperty('--pa', a + 'deg'); requestAnimationFrame(spinRing); };
-    spinRing();
+    let a = 0, seen = true, spinning = false;
+    const calm = () => document.documentElement.classList.contains('calm');
+    const spinRing = () => { if (!seen || document.hidden || calm()) { spinning = false; return; } a = (a + .4) % 360; photo.style.setProperty('--pa', a + 'deg'); requestAnimationFrame(spinRing); };
+    const startSpin = () => { if (!spinning && seen && !document.hidden && !calm()) { spinning = true; requestAnimationFrame(spinRing); } };
+    new IntersectionObserver(es => { seen = es[0].isIntersecting; startSpin(); }).observe(photo);
+    document.addEventListener('visibilitychange', startSpin); addEventListener('aacalm', startSpin); startSpin();
     if (fine) hero.addEventListener('mousemove', e => { const r = hero.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5; pimg.style.translate = `${x * 10}px ${y * 10}px`; });
   }
 
@@ -1486,15 +1497,18 @@ html.anim .head.in .label::after{width:42px}
     const ro = new ResizeObserver(resize); ro.observe(hero); resize();
     let spinV = 0, base = 0, target = 0, k = 1, last = performance.now(), tm = 0, mxN = 0, myN = 0, visible = true;
     hero.addEventListener('mousemove', e => { const r = hero.getBoundingClientRect(); mxN = (e.clientX - r.left) / r.width * 2 - 1; myN = -((e.clientY - r.top) / r.height * 2 - 1); });
-    const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; }, {}); io.observe(hero);
+    const calm = () => document.documentElement.classList.contains('calm');
+    let looping = false; const wake = () => { if (!looping && visible && !document.hidden && !calm()) { looping = true; last = performance.now(); requestAnimationFrame(tick); } };
+    const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; wake(); }, {}); io.observe(hero);
+    document.addEventListener('visibilitychange', wake); addEventListener('aacalm', wake);
     const morph = () => { from.set(pos); target = (target + 1) % shapes.length; k = 0; };
-    setInterval(() => { if (visible && !document.hidden) morph(); }, 4800);
+    setInterval(() => { if (visible && !document.hidden && !calm()) morph(); }, 4800);
     if (mesh) mesh.style.opacity = '0';
     cv.classList.add('on');
     const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
     const tick = now => {
+      if (!visible || document.hidden || calm()) { looping = false; return; }
       requestAnimationFrame(tick);
-      if (!visible || document.hidden) { last = now; return; }
       const dt = Math.min(.05, (now - last) / 1000); last = now; tm += dt;
       if (k < 1) {
         k = Math.min(1, k + dt / 1.6); const e = ease(k), T = shapes[target];
@@ -1506,12 +1520,15 @@ html.anim .head.in .label::after{width:42px}
       group.rotation.x += ((-myN * .25) - group.rotation.x) * .05;
       renderer.render(scene, cam);
     };
-    requestAnimationFrame(tick);
+    wake();
   };
   const webgl = (() => { try { const t = document.createElement('canvas'); return !!(t.getContext('webgl') || t.getContext('experimental-webgl')); } catch (e) { return false; } })();
   if (hero && webgl) {
-    const go = () => need(CDN + 'three.js/r128/three.min.js').then(runThree).catch(() => {});
-    (window.requestIdleCallback || (f => setTimeout(f, 600)))(go);
+    let started = false;
+    const go = () => { if (started || document.documentElement.classList.contains('calm')) return; started = true; need(CDN + 'three.js/r128/three.min.js').then(runThree).catch(() => {}); };
+    const later = () => (window.requestIdleCallback || (f => setTimeout(f, 600)))(go, { timeout: 4000 });
+    const saveData = navigator.connection && navigator.connection.saveData;
+    if (!saveData) { document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true }); addEventListener('aacalm', later); }
   }
 })();
 </script>
@@ -1688,15 +1705,17 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
   }
 
   /* ---------- scroll velocity ---------- */
-  let lastY = scrollY, lastT = performance.now(), vel = 0;
+  let lastY = scrollY, lastT = performance.now(), vel = 0, running = false, lastSk = '0.0', heads = [];
+  const setSk = v => { if (v === lastSk) return; lastSk = v; heads.forEach(h => h.style.setProperty('--k-sk', v + 'deg')); };
   const vloop = () => {
     const now = performance.now(), dy = scrollY - lastY, dt = Math.max(16, now - lastT);
     vel += ((dy / dt) * 16 - vel) * .2; lastY = scrollY; lastT = now;
+    if (Math.abs(vel) < .05 && dy === 0) { vel = 0; window.__aaVel = 0; setSk('0.0'); running = false; return; }
     window.__aaVel = vel;
-    if (!reduce) document.documentElement.style.setProperty('--k-sk', Math.max(-4, Math.min(4, vel * -.12)).toFixed(2) + 'deg');
+    if (!reduce && !document.documentElement.classList.contains('calm')) setSk(Math.max(-4, Math.min(4, vel * -.12)).toFixed(1));
     requestAnimationFrame(vloop);
   };
-  requestAnimationFrame(vloop);
+  addEventListener('scroll', () => { if (running) return; running = true; heads = [...document.querySelectorAll('.head h2')]; lastT = performance.now() - 16; requestAnimationFrame(vloop); }, { passive: true });
 
   /* ---------- git log career (main page) ---------- */
   const tl = $('#experience .timeline');
@@ -1938,6 +1957,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 #gitlog{margin-bottom:28px}
 /* 1 test report */
 .m5-rep-track{position:relative}
+.m5-rep{position:relative}
 @media (min-width:900px) and (min-height:720px){.m5-rep-track{height:175vh}.m5-rep{position:sticky;top:92px}}
 .m5-rep{padding:22px clamp(16px,3vw,28px)}
 .m5-rep-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -2060,13 +2080,6 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-glare{position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.28),rgba(255,255,255,0) 42%);opacity:0;transition:opacity .3s;z-index:3}
 .tilt:hover>.m5-glare{opacity:1}
 :root[data-theme="dark"] .m5-glare{background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(196,181,253,.18),rgba(196,181,253,0) 42%)}
-/* section tint */
-.m5-tint{isolation:isolate}
-.m5-tint::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 45% at var(--tx,85%) 0%,hsl(var(--th,265) 85% 62% / .12),transparent 70%);opacity:0;transition:opacity 1s}
-.m5-tint.m5-on::before{opacity:1}
-/* text fill */
-.m5-fill .w>span{transition:transform .7s cubic-bezier(.2,.7,.2,1) calc(var(--wi,0)*16ms),opacity .35s 0s}
-.m5-fill .w>span.m5-dim{opacity:.28}
 /* link preview */
 .m5-pv{position:fixed;z-index:1500;pointer-events:none;width:260px;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 18px 40px -18px rgba(20,10,50,.45);opacity:0;transform:translateY(6px) scale(.98);transition:opacity .18s,transform .18s}
 .m5-pv.on{opacity:1;transform:none}
@@ -2122,14 +2135,13 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-tin{display:flex;align-items:center;gap:8px;padding:8px 16px 14px;font:13.5px var(--m5-mono);color:#4ade80}
 .m5-tin input{flex:1;all:unset;color:#ece8ff;font:13.5px var(--m5-mono);caret-color:#c4b5fd}
 /* skeleton */
-.m5-skel{position:relative}
+.m5-skel:not(.m5-rep){position:relative}
 .m5-skel>*{visibility:hidden}
 .m5-skel::after{content:"";position:absolute;inset:0;border-radius:16px;background:linear-gradient(90deg,transparent,rgba(167,139,250,.14),transparent) 0 0/40% 100% no-repeat,repeating-linear-gradient(180deg,rgba(127,127,127,.12) 0 14px,transparent 14px 34px);animation:m5shim 1.1s linear infinite}
 @keyframes m5shim{from{background-position:-40% 0,0 0}to{background-position:140% 0,0 0}}
 @media (prefers-reduced-motion:reduce){
   .m5-odo .c,.m5-ln,.m5-code,.m5-bar i{transition:none!important}
   .m5-list li.run .st,.m5-sky i,.m5-shoot,.m5-caret,.m5-skel::after,.timeline .m5-stage.run::before{animation:none!important}
-  .m5-fill .w>span.m5-dim{opacity:1}
   .m5-rep-track{height:auto!important}.m5-rep{position:static!important}
 }
 </style>
@@ -2351,21 +2363,6 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
       t.style.setProperty('--gx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%'); t.style.setProperty('--gy', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%'); }, { passive: true });
   }
 
-  /* ---------- polish: section colour shift ---------- */
-  const hues = [265, 225, 190, 290, 160, 245, 205, 320];
-  const tio = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('m5-on', e.isIntersecting)), { rootMargin: '-30% 0px -30% 0px' });
-  $$('section.block').forEach((s, i) => { if (getComputedStyle(s).position === 'static') s.style.position = 'relative'; s.classList.add('m5-tint'); s.style.setProperty('--th', hues[i % hues.length]); s.style.setProperty('--tx', i % 2 ? '12%' : '88%'); tio.observe(s); });
-
-  /* ---------- polish: text fills as you scroll ---------- */
-  if (!RM) {
-    const fills = () => $$('.lr').filter(el => !el.closest('.k-ov,.m5-tov'));
-    let F = []; const prep = () => { F = fills().map(el => { el.classList.add('m5-fill'); return { el, w: $$('.w>span', el) }; }); };
-    let tk = false; const upd = () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false;
-      F.forEach(({ el, w }) => { const r = el.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return;
-        const p = clamp((innerHeight * .92 - r.top) / (innerHeight * .4 + r.height * .5)), lit = Math.ceil(p * w.length); w.forEach((s, i) => s.classList.toggle('m5-dim', i >= lit)); }); }); };
-    setTimeout(() => { prep(); upd(); addEventListener('scroll', upd, { passive: true }); }, 300);
-  }
-
   /* ---------- polish: link hover preview ---------- */
   if (FINE) {
     const pv = document.createElement('div'); pv.className = 'm5-pv'; pv.setAttribute('aria-hidden', 'true'); document.body.appendChild(pv); let tmr, cur;
@@ -2432,7 +2429,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     const skills = () => { const g = $$('#skillGrid .skill'); if (g.length) return g.map(s => `<span class="hd">${esc(s.querySelector('h3').firstChild.textContent.trim())}</span>\n  ${$$('.tags span', s).map(x => esc(x.textContent)).join(', ')}`).join('\n');
       return $$('#toolkit .chips').map(c => $$('span', c).map(x => esc(x.textContent)).join(', ')).join('\n') || 'See the Skills section.'; };
     const C = {
-      help: () => `<span class="hd">Available commands</span>\n  about        who I am\n  experience   career history\n  skills       tools and expertise\n  projects     AI projects\n  agents       the open-source QA agents\n  contact      how to reach me\n  resume       download my resume\n  theme        switch light / dark\n  clear        clear the screen\n  exit         close the terminal`,
+      help: () => `<span class="hd">Available commands</span>\n  about        who I am\n  experience   career history\n  skills       tools and expertise\n  projects     AI projects\n  agents       the open-source QA agents\n  contact      how to reach me\n  resume       download my resume\n  theme        switch light / dark\n  calm         turn motion down\n  recruiter    one-screen summary\n  clear        clear the screen\n  exit         close the terminal`,
       about: () => 'Awais Ashraf, Senior QA Automation Engineer based in Dubai.\n7+ years in enterprise SaaS, combining quality engineering with AI solution delivery.\nAvailable immediately.',
       experience: () => `<span class="hd">Senior QA Automation Engineer</span> · Motive (formerly KeepTruckin) · May 2022 – Aug 2026\n<span class="hd">SQA Engineer</span> · Cubic Solutions Inc. · Feb 2019 – Apr 2022`,
       skills,
@@ -2444,6 +2441,8 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
       'sudo hire-me': () => '[sudo] password for recruiter: ********\n<span class="p">Access granted.</span> Next step: <a href="mailto:uol.awais@gmail.com">uol.awais@gmail.com</a>',
       ls: () => 'about  experience  skills  projects  agents  contact  resume',
       whoami: () => 'visitor (welcome!)',
+      recruiter: () => { location.href = (location.pathname.includes('ai.html') ? './' : location.pathname) + '?view=recruiter'; return '<span class="p">Opening the recruiter view…</span>'; },
+      calm: () => { const b = document.getElementById('aaCalm'); if (b) b.click(); return '<span class="p">✓ Calm mode ' + (document.documentElement.classList.contains('calm') ? 'on' : 'off') + '</span>'; },
       clear: () => { out.innerHTML = ''; return null; },
       exit: () => { close(); return null; }
     };
@@ -2465,6 +2464,111 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     addEventListener('keydown', e => { if (e.key === '`' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ov.classList.contains('on') ? close() : open(); } });
     out.addEventListener('click', e => { if (!e.target.closest('a') && !getSelection().toString()) inp.focus(); });
   }
+})();
+</script>
+<!-- motion6: calm mode toggle + recruiter view -->
+<style>
+.aa-calm-btn svg{width:18px;height:18px}
+.aa-calm-btn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+@media (max-width:560px){#m5TBtn{display:none!important}}
+#rv{min-height:100vh;display:grid;align-items:center;box-sizing:border-box;padding:14px max(4vw,16px);background:var(--bg,#fff);color:var(--ink)}
+#rv .rv-card{width:100%;box-sizing:border-box;max-width:980px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,2vw,26px)}
+#rv .rv-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#rv .rv-tag{display:inline-block;font:600 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+#rv h1{font:800 clamp(28px,4vw,40px)/1.1 var(--f-display);margin:0 0 6px;letter-spacing:-.02em;color:var(--ink)}
+#rv .rv-role{font:600 16px var(--f-body);color:var(--ink);margin:0 0 4px}
+#rv .rv-meta{font-size:14.5px;color:var(--muted);margin:0}
+#rv .rv-cred{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#rv .rv-cred span{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(124,58,237,.1);color:var(--accent-strong,var(--accent))}
+#rv .rv-acts{display:flex;flex-wrap:wrap;gap:8px}
+#rv .rv-btn{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--f-body);padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
+#rv .rv-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#rv .rv-btn:hover{border-color:var(--accent)}
+#rv .rv-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#rv .rv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+#rv .rv-stat{padding:12px 14px;border-radius:12px;background:var(--sunk,rgba(127,127,127,.08))}
+#rv .rv-stat b{display:block;font:800 24px/1 var(--f-display);color:var(--ink);margin-bottom:4px}
+#rv .rv-stat span{font-size:13px;line-height:1.4;color:var(--muted)}
+#rv .rv-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(18px,3vw,32px)}
+#rv h2{font:700 13px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+#rv .rv-lead{font-size:15px;line-height:1.5;color:var(--ink);margin:0 0 18px}
+#rv .rv-jobs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#rv .rv-jobs li{padding-left:14px;border-left:3px solid var(--accent)}
+#rv .rv-jobs b{display:block;font-size:15px;color:var(--ink)}
+#rv .rv-jobs span{font-size:13.5px;color:var(--muted)}
+#rv .rv-tools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+#rv .rv-tools span{font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--line);color:var(--ink)}
+#rv .rv-contact{display:grid;gap:8px;font-size:14.5px}
+#rv .rv-contact a{color:var(--ink);text-decoration:none;word-break:break-word}
+#rv .rv-contact a:hover{color:var(--accent)}
+#rv .rv-contact i{display:inline-block;width:72px;font-style:normal;color:var(--muted);font-size:13px}
+#rv .rv-foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+#rv .rv-foot a{color:var(--accent);font-weight:600;text-decoration:none}
+@media (min-width:900px){#rv .rv-top{flex-wrap:nowrap}#rv .rv-top>div:first-child{flex:1;min-width:0}#rv .rv-acts{flex-wrap:nowrap;flex:none}#rv .rv-btn{padding:10px 13px;white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:720px){#rv .rv-stats{grid-template-columns:repeat(2,minmax(0,1fr))}#rv .rv-grid{grid-template-columns:1fr}}
+@media print{#rv{padding:0}#rv .rv-card{border:0}#rv .rv-acts,#rv .rv-foot{display:none}}
+</style>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const root = document.documentElement;
+  const track = (n, p) => { try { window.gtag && gtag('event', n, p || {}); } catch (e) {} };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const txt = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+  const onAI = /ai\.html$/.test(location.pathname);
+  const home = onAI ? './' : location.pathname;
+
+  /* ---------- calm mode toggle ---------- */
+  const anchor = $('#m5TBtn') || $('#kSnd') || $('#themeBtn');
+  if (anchor) {
+    anchor.insertAdjacentHTML('beforebegin', '<button class="icon-btn k-snd aa-calm-btn" id="aaCalm" type="button" aria-pressed="false" aria-label="Calm mode: less motion" title="Calm mode: less motion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/><path d="M3 15c2.5-2 4.5-2 7 0s4.5 2 7 0 3-1.5 4-1"/></svg></button>');
+    const btn = $('#aaCalm');
+    const sync = () => { const on = root.classList.contains('calm'); btn.setAttribute('aria-pressed', on); btn.title = on ? 'Calm mode is on: click for full motion' : 'Calm mode: less motion'; };
+    btn.addEventListener('click', () => {
+      const on = !root.classList.contains('calm'); root.classList.toggle('calm', on);
+      try { localStorage.setItem('aa-calm', on ? '1' : '0'); } catch (e) {}
+      if (on) { const s = $('#kSnd'); if (s && s.getAttribute('aria-pressed') === 'true') s.click(); }
+      sync(); dispatchEvent(new Event('aacalm')); track('calm_toggle', { on });
+    });
+    sync();
+  }
+
+  /* ---------- footer link to the recruiter view ---------- */
+  const fnav = $('.site-footer nav.fcol');
+  if (fnav) fnav.insertAdjacentHTML('beforeend', `<a href="${home}?view=recruiter">Recruiter View</a>`);
+
+  /* ---------- recruiter view ---------- */
+  if (!root.classList.contains('recruiter')) return;
+  if (onAI) { location.replace('./?view=recruiter'); return; }
+  const f = $$('.site-footer .fbrand p').map(txt);
+  const creds = [...$$('.uae-items span').map(txt), ...$$('.hero .facts li').map(txt).filter(t => /certif/i.test(t))];
+  const stats = $$('.glance .stat').map(s => [txt($('b', s)), txt($('span', s))]);
+  const tools = $$('.glance .stack span').map(txt);
+  const jobs = $$('.timeline li').map(li => [txt($('b', li)), txt($('small', li)), txt($('.ty', li))]).filter(j => !/based in/i.test(j[0])).reverse();
+  const mail = $('a[href^="mailto:"]'), li = $('a[href*="linkedin.com/in/"]'), cv = $('a[download]'), phone = txt($('#v-phone'));
+  const email = mail ? mail.getAttribute('href').replace('mailto:', '') : '';
+  const lead = (txt($('.hero .lead')).match(/[^.]+\.(?=\s|$)/g) || []).slice(0, 2).join('').trim() || txt($('.hero .lead'));
+  const share = location.origin + location.pathname + '?view=recruiter';
+  document.body.insertAdjacentHTML('afterbegin', `<main id="rv" aria-label="Recruiter summary"><div class="rv-card">
+    <div class="rv-top"><div>
+      <span class="rv-tag">Recruiter View</span>
+      <h1>${esc(($('.hero h1') && $('.hero h1').getAttribute('aria-label')) || txt($('.hero h1')) || 'Awais Ashraf')}</h1>
+      <p class="rv-role">${esc(f[0] || '')}</p><p class="rv-meta">${esc(f[1] || '')}</p>
+      <div class="rv-cred">${creds.map(c => `<span>${esc(c)}</span>`).join('')}</div>
+    </div>
+    <div class="rv-acts">${cv ? `<a class="rv-btn pri" href="${esc(cv.getAttribute('href'))}" download>Download Resume</a>` : ''}${email ? `<a class="rv-btn" href="mailto:${esc(email)}">Email Me</a>` : ''}<button class="rv-btn" id="rvCopy" type="button">Copy This Link</button></div></div>
+    <div class="rv-stats">${stats.map(([b, s]) => `<div class="rv-stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('')}</div>
+    <div class="rv-grid">
+      <div><h2>Summary</h2><p class="rv-lead">${esc(lead)}</p><h2>Experience</h2><ul class="rv-jobs">${jobs.map(([t, c, w]) => `<li><b>${esc(t)}</b><span>${esc(c)} · ${esc(w)}</span></li>`).join('')}</ul></div>
+      <div><h2>Core Tools</h2><div class="rv-tools">${tools.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+        <h2>Contact</h2><div class="rv-contact">${email ? `<a href="mailto:${esc(email)}"><i>Email</i>${esc(email)}</a>` : ''}${phone ? `<a href="tel:${esc(phone.replace(/[^+\d]/g, ''))}"><i>Phone</i>${esc(phone)}</a>` : ''}${li ? `<a href="${esc(li.href)}" target="_blank" rel="noopener"><i>LinkedIn</i>${esc(li.href.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>` : ''}</div></div>
+    </div>
+    <div class="rv-foot"><span>One-page summary for recruiters and hiring managers.</span><a href="${esc(home)}">View the Full Portfolio →</a></div>
+  </div></main>`);
+  document.title = 'Recruiter View · ' + document.title;
+  $('#rvCopy').addEventListener('click', e => { const b = e.currentTarget, done = t => { b.textContent = t; setTimeout(() => b.textContent = 'Copy This Link', 1600); };
+    (navigator.clipboard ? navigator.clipboard.writeText(share) : Promise.reject()).then(() => done('Copied ✓'), () => done(share)); track('recruiter_copy'); });
+  track('recruiter_view');
 })();
 </script>
 </body>
