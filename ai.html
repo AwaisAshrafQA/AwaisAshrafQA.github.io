@@ -1331,12 +1331,6 @@ html.anim .head.in .label::after{width:42px}
     }, true);
   }
 
-  /* ---------- pinned impact story (main page) ---------- */
-  const results = document.getElementById('results');
-  if (results && !isAI) {
-    const slides = [['0→~85%', 'critical-journey automation coverage', 'Frameworks built from scratch with Playwright, Cypress and Selenium'], ['~40%', 'less defect triage time per sprint', 'LLM agents reading Datadog and Splunk logs and drafting Jira defects'], ['~60%', 'less manual API testing', 'REST Assured with JSON Schema contracts, written and updated by Claude Code skills'], ['2,000+', 'test case regression suites', 'Owned with release sign-off across product lines at Motive']];
-    results.insertAdjacentHTML('beforebegin', `<section class="story" id="story" aria-label="Impact highlights"><div class="st-in"><div class="st-label">Impact, one number at a time</div><div class="st-slides">${slides.map(([b, s, m]) => `<div class="st"><b>${b}</b><span>${s}</span><small>${m}</small></div>`).join('')}</div><div class="st-bar"><i></i></div></div></section>`);
-  }
 
   if (reduce) return;
   document.body.insertAdjacentHTML('beforeend', '<div id="grain" aria-hidden="true"></div>');
