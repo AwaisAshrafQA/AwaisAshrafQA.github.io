@@ -1754,7 +1754,7 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
       ['Scenario reproduction', 'Reproducing a driver issue', 'Days', 'recreating data in test by trial and error', 'Minutes', 'with the HOS Analyzer Claude Code skills'],
       ['Coverage', 'Critical-journey automation', '0%', 'no automation on critical journeys', '~85%', 'coverage from frameworks built from scratch']
     ];
-    resultsSec.insertAdjacentHTML('afterend', `<section class="block k-sec" id="before-after"><div class="wrap"><div class="head"><span class="label">Before and After</span><h2>Drag to see the difference</h2><p>The same work, before my automation and AI tooling, and after.</p></div>
+    resultsSec.insertAdjacentHTML('afterend', `<section class="block k-sec" id="before-after"><div class="wrap"><div class="head"><div><span class="label">Before and After</span><h2>Drag to see the difference</h2><p>The same work, before my automation and AI tooling, and after.</p></div></div>
       <div class="ba-tabs" role="group" aria-label="Choose a comparison">${BA.map((b, i) => `<button type="button" data-i="${i}" aria-pressed="${i === 0}">${b[0]}</button>`).join('')}</div>
       <div class="ba" id="ba"><div class="side bef"><em>Before</em><b></b><span></span></div><div class="side aft"><em>After</em><b></b><span></span></div><div class="knob" aria-hidden="true"></div><input id="baRange" type="range" min="0" max="100" value="50" aria-label="Drag to compare before and after"></div></div></section>`);
     const ba = $('#ba'), r = $('#baRange');
@@ -1771,7 +1771,7 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
   /* ---------- "test me" playground (main page) ---------- */
   const skillsSec = $('#skills');
   if (skillsSec && !isAI) {
-    skillsSec.insertAdjacentHTML('afterend', `<section class="block k-sec" id="playground"><div class="wrap"><div class="head"><span class="label">Try It</span><h2>Test me: a live validation suite</h2><p>Type anything into this sign-up form. The checks on the right run as you type, the way I'd test a real form, including the inputs that break things.</p></div>
+    skillsSec.insertAdjacentHTML('afterend', `<section class="block k-sec" id="playground"><div class="wrap"><div class="head"><div><span class="label">Try It</span><h2>Test me: a live validation suite</h2><p>Type anything into this sign-up form. The checks on the right run as you type, the way I'd test a real form, including the inputs that break things.</p></div></div>
       <div class="pg"><form class="k-card" id="pgForm" novalidate onsubmit="return false">
         <label>Email<input class="k-in" id="pgEmail" type="text" autocomplete="off" placeholder="you@example.com"></label>
         <label>Password<input class="k-in" id="pgPass" type="text" autocomplete="off" placeholder="choose a password"></label>
@@ -1956,6 +1956,9 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .m5-note{font-size:12.5px;color:var(--muted)}
 
+/* spacing: alternate section backgrounds, git log gap */
+#before-after,#playground,#m5-graph,#m5-morph{background:var(--sunk)}
+#gitlog{margin-bottom:28px}
 /* 1 test report */
 .m5-rep-track{position:relative}
 @media (min-width:900px) and (min-height:720px){.m5-rep-track{height:175vh}.m5-rep{position:sticky;top:92px}}
@@ -2113,7 +2116,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-shoot{position:absolute;width:90px;height:1.5px;background:linear-gradient(90deg,#fff,transparent);opacity:0;transform:rotate(-24deg);animation:m5shoot 9s 3s ease-in infinite}
 @keyframes m5shoot{0%{opacity:0;translate:0 0}2%{opacity:1}9%{opacity:0;translate:-260px 115px}100%{opacity:0;translate:-260px 115px}}
 @media (max-width:700px){.m5-moon,.m5-shoot{display:none}}
-@media (max-width:520px){.m5-list li{grid-template-columns:22px minmax(0,1fr) auto}.m5-list li .tg{display:none}.m5-list li .nm{white-space:normal;line-height:1.35}}
+@media (max-width:520px){.m5-pay{transform:translateX(7%)}.m5-list li{grid-template-columns:22px minmax(0,1fr) auto}.m5-list li .tg{display:none}.m5-list li .nm{white-space:normal;line-height:1.35}}
 /* demo player */
 .m5-pl{margin-top:26px}
 .m5-pl-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
