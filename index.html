@@ -2086,7 +2086,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-bar i{display:block;height:100%;transition:width .35s}
 .m5-bar .p{background:var(--m5-ok)}.m5-bar .f{background:var(--m5-warn)}
 .m5-list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.m5-list li{display:grid;grid-template-columns:22px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;font-size:14px;color:var(--muted);transition:background .3s,color .3s,opacity .3s;opacity:.45}
+.m5-list li{display:grid;grid-template-columns:22px 70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 10px;border-radius:8px;font-size:14px;color:var(--muted);transition:background .3s,color .3s,opacity .3s;opacity:.85}
 .m5-list li .tg{font:500 11.5px var(--m5-mono);text-transform:uppercase;letter-spacing:.04em;color:var(--accent)}
 .m5-list li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m5-list li .ms{font:500 12.5px var(--m5-mono)}
@@ -2377,7 +2377,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
   if (tl) {
     const lis = $$('li', tl), names = ['build', 'test', 'deploy', 'prod'];
     lis.forEach((li, i) => li.insertAdjacentHTML('afterbegin', `<span class="m5-stage">${names[i] || 'stage'}</span>`));
-    const dot = document.createElement('span'), fill = document.createElement('span'); dot.className = 'm5-tdot'; fill.className = 'm5-tfill'; tl.append(fill, dot);
+    const dot = document.createElement('span'), fill = document.createElement('span'); dot.className = 'm5-tdot'; fill.className = 'm5-tfill'; [dot, fill].forEach(x => x.setAttribute('aria-hidden', 'true')); tl.append(fill, dot);
     const tdot = $('.tdot', tl), stg = $$('.m5-stage', tl);
     const set = p => {
       const y = tdot ? tdot.offsetTop + tdot.offsetHeight / 2 : 38; dot.style.top = y + 'px'; fill.style.top = y + 'px';
@@ -2515,6 +2515,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .aa-calm-btn svg{width:18px;height:18px}
 .aa-calm-btn[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
 @media (max-width:560px){#m5TBtn{display:none!important}}
+@media (max-width:350px){.nav .wrap{gap:4px;padding-left:12px;padding-right:12px}.nav .mark{margin-right:auto;font-size:14px}.nav .wrap>button{margin-left:0;margin-right:0}}
 #rv{min-height:100vh;display:grid;align-items:center;box-sizing:border-box;padding:14px max(4vw,16px);background:var(--bg,#fff);color:var(--ink)}
 #rv .rv-card{width:100%;box-sizing:border-box;max-width:980px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,2vw,26px)}
 #rv .rv-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid var(--line)}
