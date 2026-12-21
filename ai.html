@@ -1666,6 +1666,25 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
 .head h2{transform:skewY(var(--k-sk,0deg));transition:transform .35s ease-out}
 
 @media (prefers-reduced-motion:reduce){.k-chatbtn::after{animation:none}.head h2{transform:none}.gitlog pre span.l{opacity:1;transform:none}}
+#playground .pg{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+@media (max-width:820px){#playground .pg{grid-template-columns:minmax(0,1fr)}}
+#pgOut{font-size:13px;line-height:1.55}
+#pgOut div{animation:none}
+#pgOut .sum{margin:8px 0 12px;padding:0 0 10px;border-top:0;border-bottom:1px dashed #2a2250;font-size:14px}
+#pgOut .grp{break-inside:avoid;margin-bottom:12px}
+#pgOut .grp>div:not(.g){padding-left:1.6em;text-indent:-1.6em}
+#pgOut .g{font-weight:700;color:#c4b5fd}
+@media (min-width:1000px){#pgOut .cols{columns:2;column-gap:20px}}
+.pg-st{margin:12px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted);min-height:2.9em}
+.pg-cases{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.pg-cases button{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--f-body);padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.pg-cases button:hover,.pg-cases button.on{border-color:var(--accent)}
+.pg-cases button.on{box-shadow:0 0 0 2px rgba(124,58,237,.25)}
+.pg-cases button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pg-cases i{width:14px;font-style:normal;text-align:center}
+.pg-cases i::before{content:"○";color:var(--muted)}
+.pg-cases .pass i::before{content:"✓";color:#16a34a}
+.pg-cases .fail i::before{content:"✗";color:#dc2626}
 </style>
 <script>
 (() => {
@@ -1767,47 +1786,121 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
   /* ---------- "test me" playground (main page) ---------- */
   const skillsSec = $('#skills');
   if (skillsSec && !isAI) {
-    skillsSec.insertAdjacentHTML('afterend', `<section class="block k-sec" id="playground"><div class="wrap"><div class="head"><div><span class="label">Try It</span><h2>Test me: a live validation suite</h2><p>Type anything into this sign-up form. The checks on the right run as you type, the way I'd test a real form, including the inputs that break things.</p></div></div>
+    const GOOD = { e: 'user@example.com', p: 'Str0ng!Pass', n: 'Sam Lee', t: '+971 50 000 0000', a: '30' };
+    /* every rule: id, group, label, test(values) => true when it passes */
+    const RULES = [
+      ['e-fmt', 'Email', 'has a valid format', v => /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(v.e.trim())],
+      ['e-trim', 'Email', 'has no leading or trailing spaces', v => v.e === v.e.trim()],
+      ['e-dots', 'Email', 'has no misplaced dots', v => !/\.\.|^\.|\.@|@\./.test(v.e.trim())],
+      ['e-local', 'Email', 'name part is within 64 characters', v => v.e.trim().split('@')[0].length <= 64],
+      ['e-len', 'Email', 'is within 254 characters', v => v.e.length <= 254],
+      ['e-homo', 'Email', 'has no lookalike letters', v => !/[\u0370-\u03ff\u0400-\u04ff]/.test(v.e)],
+      ['p-min', 'Password', 'is at least 8 characters', v => v.p.length >= 8],
+      ['p-max', 'Password', 'is within 128 characters', v => v.p.length <= 128],
+      ['p-mix', 'Password', 'mixes letters and numbers', v => /\d/.test(v.p) && /[A-Za-z]/.test(v.p)],
+      ['p-common', 'Password', 'is not a common one', v => !/^(password|passw0rd|12345678|qwerty|letmein|admin123)/i.test(v.p)],
+      ['p-rep', 'Password', 'has no character repeated 4 times', v => !/(.)\1{3}/.test(v.p)],
+      ['p-self', 'Password', 'does not contain the email name', v => { const u = v.e.trim().split('@')[0].toLowerCase(); return u.length < 4 || !v.p.toLowerCase().includes(u); }],
+      ['n-blank', 'Display name', 'is not blank', v => !!v.n.trim()],
+      ['n-len', 'Display name', 'is within 50 characters', v => [...v.n].length <= 50],
+      ['n-letter', 'Display name', 'contains at least one letter', v => !v.n.trim() || /\p{L}/u.test(v.n)],
+      ['t-fmt', 'Phone', 'is a valid international number', v => /^\+[1-9]\d{7,14}$/.test(v.t.replace(/[\s()-]/g, ''))],
+      ['a-int', 'Age', 'is a whole number', v => /^\d+$/.test(v.a)],
+      ['a-range', 'Age', 'is between 18 and 120', v => v.a.trim() !== '' && +v.a >= 18 && +v.a <= 120],
+      ['s-xss', 'Security', 'no script injection (XSS)', (v, all) => !/<\s*\/?\s*(script|img|iframe|svg)|\bon\w+\s*=|javascript:/i.test(all)],
+      ['s-sql', 'Security', 'no SQL injection pattern', (v, all) => !/('|")\s*(or|and)\s+\S+\s*=|--|;\s*drop\s+table/i.test(all)],
+      ['s-tpl', 'Security', 'no template injection', (v, all) => !/\{\{.*\}\}|\$\{.*\}/.test(all)],
+      ['s-path', 'Security', 'no path traversal', (v, all) => !/\.\.[\/\\]/.test(all)],
+      ['s-csv', 'Security', 'no spreadsheet formula in the name', v => !/^\s*[=+\-@]/.test(v.n)],
+      ['s-uni', 'Security', 'no hidden unicode characters', (v, all) => !/[\u200b-\u200f\u202a-\u202e\u2060\ufeff]/.test(all)]
+    ];
+    /* named cases: title, changed values, ids of the only rules that should fail ([] = must be accepted) */
+    const CASES = [
+      ['Valid sign-up', {}, []],
+      ['Plus sign in email', { e: 'user+test@example.com' }, []],
+      ['Accented name', { n: 'José Núñez' }, []],
+      ['Arabic name', { n: 'سارة أحمد' }, []],
+      ['Name with apostrophe', { n: "Mary O'Brien" }, []],
+      ['8-character password', { p: 'Abcdef12' }, []],
+      ['Age 18, lower limit', { a: '18' }, []],
+      ['Everything empty', { e: '', p: '', n: '', t: '', a: '' }, ['e-fmt', 'p-min', 'p-mix', 'n-blank', 't-fmt', 'a-int', 'a-range']],
+      ['Email without domain', { e: 'user@' }, ['e-fmt']],
+      ['Two dots in email', { e: 'user..one@example.com' }, ['e-dots']],
+      ['Pasted with spaces', { e: ' user@example.com ' }, ['e-trim']],
+      ['255-character email', { e: 'user@' + 'a'.repeat(246) + '.com' }, ['e-len']],
+      ['Lookalike letter', { e: 'user@ex\u0430mple.com' }, ['e-homo']],
+      ['7-character password', { p: 'Abcde12' }, ['p-min']],
+      ['Common password', { p: 'password123' }, ['p-common']],
+      ['Repeated characters', { p: 'aaaa1111' }, ['p-rep']],
+      ['Password has email name', { e: 'samlee@example.com', p: 'samlee2024' }, ['p-self']],
+      ['Name of only spaces', { n: '   ' }, ['n-blank']],
+      ['51-character name', { n: 'A'.repeat(51) }, ['n-len']],
+      ['Emoji-only name', { n: '🚀🚀' }, ['n-letter']],
+      ['Letters in phone', { t: '+971 50 CALL' }, ['t-fmt']],
+      ['Age 17, just under', { a: '17' }, ['a-range']],
+      ['Negative age', { a: '-1' }, ['a-int', 'a-range']],
+      ['Decimal age', { a: '18.5' }, ['a-int']],
+      ['Script injection', { n: '<script>alert(1)<\/script>' }, ['s-xss']],
+      ['SQL injection', { n: "x' OR 1=1" }, ['s-sql']],
+      ['Template injection', { n: 'Sam {{7*7}}' }, ['s-tpl']],
+      ['Path traversal', { n: '../../etc/passwd' }, ['s-path']],
+      ['Spreadsheet formula', { n: '=SUM(A1:A9)' }, ['s-csv']],
+      ['Hidden characters', { n: 'Sam\u200bLee' }, ['s-uni']]
+    ];
+    skillsSec.insertAdjacentHTML('afterend', `<section class="block k-sec" id="playground"><div class="wrap"><div class="head"><div><span class="label">Try It</span><h2>Test me: a live validation suite</h2><p>Type anything into this sign-up form and ${RULES.length} checks run as you type. Or run my ${CASES.length} test cases, which cover valid input, boundaries, bad data and security.</p></div></div>
       <div class="pg"><form class="k-card" id="pgForm" novalidate onsubmit="return false">
         <label>Email<input class="k-in" id="pgEmail" type="text" autocomplete="off" placeholder="you@example.com"></label>
-        <label>Password<input class="k-in" id="pgPass" type="text" autocomplete="off" placeholder="choose a password"></label>
+        <label>Password<input class="k-in" id="pgPass" type="text" autocomplete="off" placeholder="choose a password (don't use a real one)"></label>
         <label>Display name<input class="k-in" id="pgName" type="text" autocomplete="off" placeholder="your name"></label>
-        <div class="row2"><button class="k-btn pri" type="button" id="pgAuto">▶ Run edge cases</button><button class="k-btn" type="button" id="pgClear">Clear</button></div>
-      </form><div class="term" id="pgOut" aria-live="polite"></div></div></div></section>`);
-    const E = $('#pgEmail'), P = $('#pgPass'), N = $('#pgName'), out = $('#pgOut');
-    const checks = () => {
-      const e = E.value, p = P.value, n = N.value, R = [];
-      const add = (ok, t, warn) => R.push([ok ? 'ok' : warn ? 'w' : 'no', (ok ? '✓ ' : warn ? '! ' : '✗ ') + t]);
-      if (!e && !p && !n) return null;
-      add(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e), 'email has a valid format');
-      add(e === e.trim(), 'email has no leading or trailing spaces');
-      add(e.length <= 254, 'email is within 254 characters');
-      add(p.length >= 8, 'password is at least 8 characters');
-      add(/\d/.test(p) && /[A-Za-z]/.test(p), 'password mixes letters and numbers');
-      add(!/^(password|12345678|qwerty)/i.test(p), 'password is not a common one');
-      add(!!n.trim(), 'display name is not blank');
-      add(n.length <= 50, 'display name is within 50 characters');
-      add(!/<\s*\/?\s*(script|img|iframe|svg)|on\w+\s*=|javascript:/i.test(e + p + n), 'no script injection (XSS) in any field');
-      add(!/('|")\s*(or|and)\s+\S+\s*=|--|;\s*drop\s+table/i.test(e + p + n), 'no SQL injection pattern in any field');
-      add(!/[\u202e\u200b]/.test(e + p + n), 'no hidden unicode control characters', true);
-      return R;
+        <label>Phone<input class="k-in" id="pgTel" type="text" autocomplete="off" placeholder="+971 50 000 0000"></label>
+        <label>Age<input class="k-in" id="pgAge" type="text" inputmode="decimal" autocomplete="off" placeholder="18 or over"></label>
+        <div class="row2"><button class="k-btn pri" type="button" id="pgAuto">▶ Run all ${CASES.length} cases</button><button class="k-btn" type="button" id="pgClear">Clear</button></div>
+        <p class="pg-st" id="pgStat" role="status">Nothing you type leaves this page.</p>
+      </form><div class="term" id="pgOut"></div></div>
+      <div class="pg-cases" role="group" aria-label="Test cases">${CASES.map((c, i) => `<button type="button" data-i="${i}" title="${c[2].length ? 'Should be rejected' : 'Should be accepted'}"><i aria-hidden="true"></i>${esc(c[0])}</button>`).join('')}</div></div></section>`);
+    const F = { e: $('#pgEmail'), p: $('#pgPass'), n: $('#pgName'), t: $('#pgTel'), a: $('#pgAge') }, keys = Object.keys(F);
+    const out = $('#pgOut'), stat = $('#pgStat'), autoBtn = $('#pgAuto'), chips = $$('.pg-cases button');
+    const IDLE = stat.textContent, RUN = autoBtn.textContent;
+    const failures = () => { const v = {}; keys.forEach(k => v[k] = F[k].value); const all = keys.map(k => v[k]).join('\n'); return RULES.filter(r => !r[3](v, all)).map(r => r[0]); };
+    const render = force => {
+      const idle = !force && keys.every(k => !F[k].value), bad = idle ? [] : failures();
+      let g = '', html = `<div class="h">$ npm test -- signup-form</div><div class="sum">${idle ? 'waiting for input…' : `${RULES.length - bad.length} passed, ${bad.length} failed · ${bad.length ? 'sign-up blocked' : 'sign-up accepted ✓'}`}</div><div class="cols">`;
+      RULES.forEach(([id, grp, t]) => {
+        if (grp !== g) { html += `${g ? '</div>' : ''}<div class="grp"><div class="g">${grp}</div>`; g = grp; }
+        const no = bad.includes(id); html += `<div class="${idle ? 'h' : no ? 'no' : 'ok'}">${idle ? '○' : no ? '✗' : '✓'} ${esc(t)}</div>`;
+      });
+      out.innerHTML = html + '</div></div>';
+      return bad;
     };
-    const render = () => {
-      const R = checks();
-      if (!R) { out.innerHTML = '<div class="h">$ npm test -- signup-form</div><div class="h">waiting for input…</div>'; return; }
-      const pass = R.filter(r => r[0] === 'ok').length, fail = R.length - pass;
-      out.innerHTML = '<div class="h">$ npm test -- signup-form</div>' + R.map(([c, t]) => `<div class="${c}">${esc(t)}</div>`).join('') + `<div class="sum">${pass} passed, ${fail} failed · ${fail ? 'fix the failures before release' : 'ready to ship ✓'}</div>`;
+    let run = 0;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const stop = () => { run++; autoBtn.textContent = RUN; chips.forEach(c => c.classList.remove('on')); };
+    const runCase = async (i, id) => {
+      const [title, diff, want] = CASES[i], v = { ...GOOD, ...diff };
+      chips.forEach((c, j) => c.classList.toggle('on', j === i));
+      keys.forEach(k => { F[k].value = k in diff ? '' : v[k]; });
+      for (const k of Object.keys(diff)) {
+        const s = [...diff[k]];
+        if (reduce || s.length > 40) { F[k].value = diff[k]; continue; }
+        for (const ch of s) { F[k].value += ch; render(true); await sleep(16); if (id !== run) return null; }
+      }
+      const bad = render(true), ok = bad.length === want.length && want.every(w => bad.includes(w));
+      chips[i].classList.remove('pass', 'fail'); chips[i].classList.add(ok ? 'pass' : 'fail');
+      stat.textContent = `${title}: ${want.length ? 'should be rejected' : 'should be accepted'}, ${bad.length ? 'was rejected' : 'was accepted'} ${ok ? '✓' : '✗ unexpected result'}`;
+      return ok;
     };
-    [E, P, N].forEach(i => i.addEventListener('input', render));
-    render();
-    let auto = null;
-    const cases = [['', '', ''], ['awais@', 'short', ' '], [' user@example.com ', 'password1', 'A'.repeat(60)], ['qa@example.com', "' OR 1=1 --", '<script>alert(1)<\/script>'], ['qa@example.com', 'Str0ngPass!', 'Awais']];
-    const type = (el, s) => new Promise(res => { el.value = ''; let i = 0; const st = () => { if (i >= s.length) return res(); el.value += s[i++]; render(); setTimeout(st, reduce ? 0 : 18); }; s.length ? st() : (render(), res()); });
-    $('#pgAuto').addEventListener('click', async () => {
-      track('playground_run'); clearTimeout(auto);
-      for (const [e, p, n] of cases) { await type(E, e); await type(P, p); await type(N, n); await new Promise(r => auto = setTimeout(r, reduce ? 100 : 900)); }
+    keys.forEach(k => F[k].addEventListener('input', () => { stop(); stat.textContent = IDLE; render(); }));
+    chips.forEach((c, i) => c.addEventListener('click', async () => { stop(); track('playground_case', { case: CASES[i][0] }); await runCase(i, run); }));
+    autoBtn.addEventListener('click', async () => {
+      if (autoBtn.textContent !== RUN) { stop(); stat.textContent = 'Stopped.'; return; }
+      stop(); const id = run; track('playground_run'); autoBtn.textContent = '■ Stop';
+      chips.forEach(c => c.classList.remove('pass', 'fail'));
+      let good = 0;
+      for (let i = 0; i < CASES.length; i++) { const ok = await runCase(i, id); if (id !== run) return; good += ok ? 1 : 0; await sleep(reduce ? 60 : 420); if (id !== run) return; }
+      stop(); stat.textContent = `${good} of ${CASES.length} cases behaved as expected${good === CASES.length ? ' ✓' : ''}`;
     });
-    $('#pgClear').addEventListener('click', () => { E.value = P.value = N.value = ''; render(); });
+    $('#pgClear').addEventListener('click', () => { stop(); keys.forEach(k => F[k].value = ''); chips.forEach(c => c.classList.remove('pass', 'fail')); stat.textContent = IDLE; render(); });
+    render();
   }
 
   /* ---------- run the pipeline (AI page) ---------- */
