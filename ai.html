@@ -1425,9 +1425,10 @@ html.anim .head.in .label::after{width:42px}
       const st = [...story.querySelectorAll('.st')], bar = story.querySelector('.st-bar i');
       const tl = gsap.timeline({ scrollTrigger: { trigger: story, start: 'top top', end: () => '+=' + innerHeight * st.length * 0.9, pin: true, scrub: 0.6, anticipatePin: 1 } });
       st.forEach((s, i) => {
-        if (i > 0) tl.fromTo(s, { autoAlpha: 0, y: 90, scale: .92, filter: 'blur(8px)' }, { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 1 });
-        if (i < st.length - 1) tl.to(s, { autoAlpha: 0, y: -90, scale: 1.06, filter: 'blur(8px)', duration: 1 }, '+=0.7');
-        else tl.to({}, { duration: 0.6 });
+        if (i < st.length - 1) {
+          tl.to(s, { autoAlpha: 0, y: -70, scale: 1.04, filter: 'blur(6px)', duration: 0.6 }, '+=1.4');
+          tl.fromTo(st[i + 1], { autoAlpha: 0, y: 70, scale: .95, filter: 'blur(6px)' }, { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.6 }, '<0.15');
+        } else tl.to({}, { duration: 1.2 });
       });
       tl.fromTo(bar, { scaleX: 0 }, { scaleX: 1, ease: 'none', duration: tl.duration() }, 0);
     }
