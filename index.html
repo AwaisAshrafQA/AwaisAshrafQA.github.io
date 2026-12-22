@@ -2155,7 +2155,8 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 @keyframes m5pulse{50%{opacity:.3}}
 .m5-tdot{position:absolute;top:0;left:16.66%;width:14px;height:14px;margin:-6px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(124,58,237,.2),0 0 18px rgba(124,58,237,.8);z-index:2;pointer-events:none}
 .m5-tfill{position:absolute;left:16.66%;height:2px;margin-top:-1px;background:var(--m5-ok);width:0;z-index:1;pointer-events:none}
-@media (max-width:700px){.m5-tdot,.m5-tfill{display:none}}
+@media (min-width:761px){.timeline::before{top:calc(var(--tl-y,39px) - 1px)}}
+@media (max-width:760px){.m5-tdot,.m5-tfill{display:none}.timeline .m5-stage{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0}}
 
 /* polish: odometer */
 .m5-odo{display:inline-flex;vertical-align:top}
@@ -2380,7 +2381,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     const dot = document.createElement('span'), fill = document.createElement('span'); dot.className = 'm5-tdot'; fill.className = 'm5-tfill'; [dot, fill].forEach(x => x.setAttribute('aria-hidden', 'true')); tl.append(fill, dot);
     const tdot = $('.tdot', tl), stg = $$('.m5-stage', tl);
     const set = p => {
-      const y = tdot ? tdot.offsetTop + tdot.offsetHeight / 2 : 38; dot.style.top = y + 'px'; fill.style.top = y + 'px';
+      const y = tdot ? tdot.offsetTop + tdot.offsetHeight / 2 : 38; tl.style.setProperty('--tl-y', y + 'px'); dot.style.top = y + 'px'; fill.style.top = y + 'px';
       const W = tl.clientWidth * (1 - 2 * .1666); dot.style.left = `calc(16.66% + ${(W * p).toFixed(1)}px)`; fill.style.width = (W * p).toFixed(1) + 'px';
       const seg = p * (lis.length - 1); stg.forEach((s, i) => s.className = 'm5-stage ' + (seg >= i - .02 ? (i === lis.length - 1 && p < 1 ? 'run' : 'ok') : seg > i - 1 ? 'run' : ''));
     };
