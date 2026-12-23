@@ -1486,14 +1486,6 @@ html.anim .head.in .label::after{width:42px}
 .ba .knob::after{content:"⇆";position:absolute;top:50%;left:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;background:#fff;color:#4c1d95;display:grid;place-items:center;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .ba input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
 
-/* git log */
-.gitlog{margin-top:18px;border-radius:16px;background:#0b0a1a;border:1px solid #2a2250;overflow-x:auto}
-.gitlog .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid #2a2250;font:12.5px var(--k-mono);color:#8f86b8}
-.gitlog .bar i{width:10px;height:10px;border-radius:50%;background:#3a3466}
-.gitlog pre{margin:0;padding:16px 18px;font:13.5px/1.85 var(--k-mono);color:#d6d0f5;white-space:pre}
-.gitlog .g1{color:#a78bfa}.gitlog .g2{color:#22d3ee}.gitlog .hs{color:#fbbf24}.gitlog .rf{color:#4ade80}.gitlog .ty{color:#f472b6}
-.gitlog pre span.l{display:block;opacity:0;transform:translateX(-8px);transition:opacity .4s,transform .4s;transition-delay:calc(var(--n)*90ms)}
-.gitlog.on pre span.l{opacity:1;transform:none}
 
 /* command palette */
 .k-hint{display:none;align-items:center;gap:6px;margin-left:10px;padding:5px 9px;border-radius:8px;border:1px solid rgba(196,181,253,.25);background:transparent;color:#cfc8ea;font:500 12px var(--k-mono);cursor:pointer}
@@ -1583,7 +1575,7 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
 /* velocity skew */
 .head h2{transform:skewY(var(--k-sk,0deg));transition:transform .35s ease-out}
 
-@media (prefers-reduced-motion:reduce){.k-chatbtn::after{animation:none}.head h2{transform:none}.gitlog pre span.l{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.k-chatbtn::after{animation:none}.head h2{transform:none}}
 #playground .pg{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
 @media (max-width:820px){#playground .pg{grid-template-columns:minmax(0,1fr)}}
 #pgOut{font-size:13px;line-height:1.55}
@@ -1637,30 +1629,6 @@ html.k-debug section[id]::before{content:"#" attr(id);position:absolute;top:6px;
     requestAnimationFrame(vloop);
   };
   addEventListener('scroll', () => { if (running) return; running = true; heads = [...document.querySelectorAll('.head h2')]; lastT = performance.now() - 16; requestAnimationFrame(vloop); }, { passive: true });
-
-  /* ---------- git log career (main page) ---------- */
-  const tl = $('#experience .timeline');
-  if (tl) {
-    const L = [
-      ['*', 'a1f3c9e', '(HEAD -> open-to-work)', 'feat:', 'available immediately · Dubai, UAE · open to relocation'],
-      ['*', '7d2e4b1', '', 'feat(oss):', 'open-sourced 10 QA agents + Claude Code skills (110 tests)'],
-      ['|\\', '', '', '', ''],
-      ['| *', '9c41aa0', '(ai)', 'feat:', 'HOS Analyzer — production issue → reviewed fix PR'],
-      ['| *', '5b7e210', '(ai)', 'feat:', 'API automation pipeline — ~60% less manual API testing'],
-      ['| *', '3e90d17', '(ai)', 'feat:', 'LLM triage agents — ~40% less triage time per sprint'],
-      ['|/', '', '', '', ''],
-      ['*', '2f8a6c3', '(motive)', 'feat:', 'Senior QA Automation Engineer · May 2022 – Aug 2026'],
-      ['*', '61d0b9a', '', 'perf:', 'critical-journey coverage 0% → ~85%, 2,000+ test case suites'],
-      ['*', '0c7e5f2', '(cubic)', 'feat:', 'SQA Engineer · Feb 2019 – Apr 2022 · WCAG 2.1 AA, zero critical escapes'],
-      ['*', '4a19d03', '', 'docs:', 'MS Computer Science, The University of Lahore (2021)'],
-      ['*', '1b2c3d4', '', 'init:', 'BS Computer Science, The University of Lahore (2016)']
-    ];
-    const pre = L.map(([gr, hs, rf, ty, msg], n) => `<span class="l" style="--n:${n}"><span class="${gr.includes('|') ? 'g2' : 'g1'}">${esc(gr.padEnd(4))}</span>${hs ? `<span class="hs">${hs}</span> ` : ''}${rf ? `<span class="rf">${esc(rf)}</span> ` : ''}${ty ? `<span class="ty">${ty}</span> ` : ''}${esc(msg)}</span>`).join('');
-    tl.insertAdjacentHTML('afterend', `<div class="gitlog" id="gitlog" aria-label="Career shown as a git log"><div class="bar"><i></i><i></i><i></i>&nbsp; $ git log --graph --oneline career</div><pre>${pre}</pre></div>`);
-    const gl = $('#gitlog');
-    if (reduce || !('IntersectionObserver' in window)) gl.classList.add('on');
-    else { const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { gl.classList.add('on'); o.disconnect(); track('gitlog_view'); } }, { threshold: .25 }); o.observe(gl); }
-  }
 
   /* ---------- before / after slider (main page) ---------- */
   const resultsSec = $('#results');
@@ -1951,10 +1919,9 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .m5-note{font-size:12.5px;color:var(--muted)}
 
-/* spacing: alternate section backgrounds, git log gap */
+/* spacing: alternate section backgrounds */
 #before-after,#playground,#m5-graph,#m5-morph{background:var(--sunk)}
 #playground~#credentials{background:transparent}
-#gitlog{margin-bottom:28px}
 /* 1 test report */
 .m5-rep-track{position:relative}
 .m5-rep{position:relative}
@@ -2432,7 +2399,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
   const home = onAI ? './' : location.pathname;
 
   /* keyboard users can focus and scroll the wide panels */
-  $$('#gitlog, .hos-stage, .k-real, .m5-scr').forEach(e => { e.tabIndex = 0; if (!e.hasAttribute('aria-label')) { e.setAttribute('role', 'region'); e.setAttribute('aria-label', e.matches('.m5-scr') ? 'Agent replay output' : (e.closest('#hos') ? 'HOS Analyzer' : 'API pipeline') + ' workflow diagram'); } else if (!e.hasAttribute('role')) e.setAttribute('role', 'region'); });
+  $$('.hos-stage, .k-real, .m5-scr').forEach(e => { e.tabIndex = 0; if (!e.hasAttribute('aria-label')) { e.setAttribute('role', 'region'); e.setAttribute('aria-label', e.matches('.m5-scr') ? 'Agent replay output' : (e.closest('#hos') ? 'HOS Analyzer' : 'API pipeline') + ' workflow diagram'); } else if (!e.hasAttribute('role')) e.setAttribute('role', 'region'); });
 
   /* ---------- footer link to the recruiter view ---------- */
   const fnav = $('.site-footer nav.fcol');
