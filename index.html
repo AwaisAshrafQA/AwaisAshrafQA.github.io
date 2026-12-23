@@ -1605,7 +1605,9 @@ html.anim .head.in .label::after{width:42px}
 /* recruiter quick view */
 .k-quick{position:fixed;left:18px;bottom:18px;z-index:155;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(167,139,250,.45);background:#120c2c;color:#fff;font:600 14px var(--f-body,system-ui);cursor:pointer;box-shadow:0 12px 28px -12px rgba(0,0,0,.6)}
 .k-quick b{color:#fcd34d}
-@media (max-width:520px){.k-quick span{display:none}}
+@media (max-width:1500px){.k-quick:not(:hover):not(:focus-visible){min-width:44px;padding:0;justify-content:center}.k-quick:not(:hover):not(:focus-visible) span{display:none}}
+@media (max-width:760px){.k-quick span{display:none}.ba .side{padding:28px 16px}.ba .side b{font-size:clamp(24px,8vw,48px)}.ba .side span{max-width:calc(50% - 24px);font-size:13.5px}}
+@media (min-width:901px){.about .text{grid-template-rows:auto auto 1fr}}
 .k-sum{width:min(760px,100%);border-radius:20px;background:#120c2c;color:#ece9f8;border:1px solid rgba(167,139,250,.35);padding:clamp(20px,3vw,32px);animation:k-pop .25s cubic-bezier(.3,1.4,.5,1);max-height:84vh;overflow:auto}
 .k-sum h2{margin:0;font:800 clamp(24px,3vw,32px) var(--f-display,system-ui);color:#fff}
 .k-sum .r{color:#c4b5fd;margin:4px 0 16px}
@@ -1921,13 +1923,15 @@ Unmitigated high risks    &lt;= 0           0             <span class="ok">yes</
 Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fails)</pre></div>`);
 
   /* ---------- case study modal with shareable links (AI page) ---------- */
-  const overlay = document.createElement('div'); overlay.className = 'k-ov'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true');
+  const overlay = document.createElement('div'); overlay.className = 'k-ov'; overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-label', 'Details');
   document.body.appendChild(overlay);
   let lastFocus = null;
   const openOv = html => { lastFocus = document.activeElement; overlay.innerHTML = html; overlay.classList.add('on'); const f = overlay.querySelector('input, button, a'); f && f.focus(); };
   const closeOv = () => { overlay.classList.remove('on'); overlay.innerHTML = ''; if (/^#case-/.test(location.hash)) history.replaceState(null, '', location.pathname); lastFocus && lastFocus.focus && lastFocus.focus(); };
   overlay.addEventListener('click', e => { if (e.target === overlay || e.target.closest('[data-close]')) closeOv(); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('on')) closeOv(); });
+  overlay.addEventListener('keydown', e => { if (e.key !== 'Tab') return; const f = [...overlay.querySelectorAll('a[href], button, input')].filter(x => x.offsetWidth); if (!f.length) return;
+    const a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } });
   const caseEls = $$('#projects .case');
   const slug = c => 'case-' + (c.querySelector('h3')?.textContent || 'project').toLowerCase().split(':')[0].replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const openCase = c => { const s = slug(c); history.replaceState(null, '', '#' + s); const cl = c.cloneNode(true); cl.querySelectorAll('.k-case-btn, .more-link').forEach(x => x.remove()); cl.removeAttribute('style'); openOv(`<div class="k-modal"><div class="top"><b>Case study</b><div style="display:flex;gap:8px"><button class="k-btn" type="button" id="kCopy">Copy link</button><button class="k-btn" type="button" data-close>Close</button></div></div>${cl.outerHTML}</div>`); const cp = $('#kCopy'); cp.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(location.href).then(() => { cp.textContent = 'Copied ✓'; }, () => { cp.textContent = location.href; }); }); track('case_study_open', { case: s }); };
@@ -1943,7 +1947,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     <div class="g"><div><b>7+</b><span>years in enterprise SaaS</span></div><div><b>~85%</b><span>coverage, from 0%</span></div><div><b>~40%</b><span>faster triage with AI agents</span></div><div><b>2,000+</b><span>test case suites</span></div></div>
     <ul><li>Led QA across product lines at Motive (US, 100,000+ businesses), with release sign-off</li><li>Automation from scratch: Playwright, Cypress, Selenium, Appium, REST Assured</li><li>AI in production: LLM agents and Claude Code skills on AWS and Azure</li><li>Open to Senior QA Automation, QA Lead and Forward Deployed / Solutions roles</li></ul>
     <div class="btns"><a class="k-btn pri" href="${esc(resume)}" download>Download resume</a><a class="k-btn" href="mailto:uol.awais@gmail.com">uol.awais@gmail.com</a><a class="k-btn" href="https://www.linkedin.com/in/awais-ashraf-3586409a" target="_blank" rel="noopener">LinkedIn</a></div></div>`);
-  document.body.insertAdjacentHTML('beforeend', '<button class="k-quick" id="kQuick" type="button"><b>⚡</b><span>60-second summary</span></button>');
+  document.body.insertAdjacentHTML('beforeend', '<button class="k-quick" id="kQuick" type="button" aria-label="60-second summary" title="60-second summary"><b>⚡</b><span>60-second summary</span></button>');
   $('#kQuick').addEventListener('click', () => { summary(); track('quick_view_open'); });
 
   /* ---------- ask awais (prepared answers only) ---------- */
@@ -1974,7 +1978,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
   const mark = $('.nav .mark');
   if (mark) (document.getElementById('ci') || mark).after(Object.assign(document.createElement('button'), { className: 'k-hint', type: 'button', id: 'kHint', innerHTML: 'Search <kbd>Ctrl K</kbd>' }));
   const navLabel = id => [...document.querySelectorAll('.nav a[href]')].find(a => a.getAttribute('href').endsWith('#' + id))?.textContent.trim() || '';
-  const sections = $$('section[id], header[id]').map(s => [s.querySelector('h2, h1')?.textContent.trim() || s.getAttribute('aria-label') || s.id, '#' + s.id, (navLabel(s.id) + ' ' + s.id.replace(/-/g, ' ')).toLowerCase()]).filter(x => x[0]);
+  const sections = $$('section[id], header[id]').map(s => [(h => h && (h.getAttribute('aria-label') || h.textContent).trim())(s.querySelector('h2, h1')) || s.getAttribute('aria-label') || s.id, '#' + s.id, (navLabel(s.id) + ' ' + s.id.replace(/-/g, ' ')).toLowerCase()]).filter(x => x[0]);
   const actions = [
     ...sections.map(([t, h, kw]) => [t, 'jump', () => document.querySelector(h).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }), kw]),
     [isAI ? 'Back to Profile' : 'Open the AI Playbook', 'page', () => { location.href = isAI ? 'index.html' : 'ai.html'; }],
@@ -1999,7 +2003,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     };
     const run = i => { const a = list[i]; if (!a) return; closeOv(); a[2](); track('palette_action', { action: a[0] }); };
     q.addEventListener('input', () => { sel = 0; draw(); });
-    q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(list.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') run(sel); });
+    q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(list.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') { e.preventDefault(); run(sel); } });
     draw(); blip(980, .05); track('palette_open');
   };
   addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); overlay.classList.contains('on') ? closeOv() : pal(); } });
@@ -2025,7 +2029,9 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 </script>
 <!-- motion5: QA-themed interactive layer -->
 <style>
-:root{--m5-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--m5-ok:#16a34a;--m5-warn:#d97706;--m5-bad:#dc2626}
+:root{--m5-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--m5-ok:#15803d;--m5-warn:#b45309;--m5-okt:#15803d;--m5-warnt:#b45309;--m5-bad:#dc2626}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--m5-okt:#4ade80;--m5-warnt:#fbbf24}}
+:root[data-theme="dark"]{--m5-okt:#4ade80;--m5-warnt:#fbbf24}
 .m5-card{background:var(--surface);border:1px solid var(--line);border-radius:16px}
 .m5-btn{font:600 14px var(--f-body);padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s}
 .m5-btn:hover{border-color:var(--accent)}
@@ -2045,7 +2051,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-rep-top b{font:700 17px var(--f-display);color:var(--ink);display:block}
 .m5-kpi{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
 .m5-kpi b{display:inline;font:700 18px var(--f-display);color:var(--ink);font-variant-numeric:tabular-nums}
-.m5-kpi .ok b{color:var(--m5-ok)}.m5-kpi .fl b{color:var(--m5-warn)}
+.m5-kpi .ok b{color:var(--m5-okt)}.m5-kpi .fl b{color:var(--m5-warnt)}
 .m5-bar{display:flex;height:8px;border-radius:99px;background:var(--sunk,rgba(127,127,127,.15));overflow:hidden;margin-bottom:14px}
 .m5-bar i{display:block;height:100%;transition:width .35s}
 .m5-bar .p{background:var(--m5-ok)}.m5-bar .f{background:var(--m5-warn)}
@@ -2063,13 +2069,13 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-list li.fl{opacity:1;color:var(--ink);background:rgba(217,119,6,.08)}
 .m5-list li.fl .st{background:var(--m5-warn);border-color:var(--m5-warn)}
 .m5-list li.fl .st::after{content:"↻"}
-.m5-list li .rt{font:600 11.5px var(--m5-mono);color:var(--m5-warn);margin-left:8px}
+.m5-list li .rt{font:600 11.5px var(--m5-mono);color:var(--m5-warnt);margin-left:8px}
 @keyframes m5spin{to{transform:rotate(360deg)}}
 .m5-trend{display:flex;align-items:center;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .m5-trend svg{width:200px;height:50px;flex:none;overflow:visible}
 .m5-trend polyline{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .m5-trend circle{fill:var(--m5-ok);transition:opacity .4s,transform .4s;transform-origin:center;transform-box:fill-box}
-.m5-trend .done{color:var(--m5-ok);font-weight:700}
+.m5-trend .done{color:var(--m5-okt);font-weight:700}
 
 @keyframes m5pop{from{transform:scale(.97);opacity:.4}}
 /* 3 story to green */
@@ -2114,7 +2120,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .timeline .m5-stage::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line)}
 .timeline .m5-stage.run{color:var(--accent);border-color:var(--accent)}
 .timeline .m5-stage.run::before{background:var(--accent);animation:m5pulse 1s infinite}
-.timeline .m5-stage.ok{color:var(--m5-ok);border-color:rgba(22,163,74,.5)}
+.timeline .m5-stage.ok{color:var(--m5-okt);border-color:rgba(22,163,74,.5)}
 .timeline .m5-stage.ok::before{background:var(--m5-ok)}
 @keyframes m5pulse{50%{opacity:.3}}
 .m5-tdot{position:absolute;top:0;left:16.66%;width:14px;height:14px;margin:-6px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(124,58,237,.2),0 0 18px rgba(124,58,237,.8);z-index:2;pointer-events:none}
@@ -2452,27 +2458,29 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     };
     const runCmd = raw => { const c = raw.trim().toLowerCase(); print(`<span class="p">visitor:~$</span> ${esc(raw)}`); if (!c) return;
       hist.push(raw); hi = hist.length; track('terminal_cmd', { cmd: c.split(' ')[0] });
-      const f = C[c] || C[c.replace(/^cat\s+/, '')]; if (!f) { print(`command not found: ${esc(c)}. Type <span class="hd">help</span>`, 'er'); return; }
+      const has = k => Object.prototype.hasOwnProperty.call(C, k) && C[k], f = has(c) || has(c.replace(/^cat\s+/, '')); if (!f) { print(`command not found: ${esc(c)}. Type <span class="hd">help</span>`, 'er'); return; }
       const r = f(); if (r != null) print(r); };
     const open = () => { lastF = document.activeElement; ov.classList.add('on'); if (!out.innerHTML) print('Welcome to Awais Ashraf\'s portfolio terminal.\nType <span class="hd">help</span> to see what you can do.', 'dm'); setTimeout(() => inp.focus(), 30); track('terminal_open'); };
     const close = () => { ov.classList.remove('on'); lastF && lastF.focus && lastF.focus(); };
     tbtn.addEventListener('click', open); $('.m5-win-bar button', ov).addEventListener('click', close);
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
     inp.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { runCmd(inp.value); inp.value = ''; }
+      if (e.key === 'Enter') { e.preventDefault(); runCmd(inp.value); inp.value = ''; }
       else if (e.key === 'ArrowUp') { if (hi > 0) inp.value = hist[--hi]; e.preventDefault(); }
       else if (e.key === 'ArrowDown') { inp.value = hi < hist.length - 1 ? hist[++hi] : (hi = hist.length, ''); e.preventDefault(); }
       else if (e.key === 'Tab') { e.preventDefault(); const m = Object.keys(C).filter(k => k.startsWith(inp.value.toLowerCase())); if (m.length === 1) inp.value = m[0]; else if (m.length) print(m.join('  '), 'dm'); }
       else if (e.key === 'Escape') { e.stopPropagation(); close(); }
     });
     addEventListener('keydown', e => { if (e.key === '`' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.activeElement.isContentEditable) { e.preventDefault(); ov.classList.contains('on') ? close() : open(); } });
-    out.addEventListener('click', e => { if (!e.target.closest('a') && !getSelection().toString()) inp.focus(); });
+    out.addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { lastF = null; close(); } if (!e.target.closest('a') && !getSelection().toString()) inp.focus(); });
   }
 })();
 </script>
 <!-- motion6: recruiter view -->
 <style>
 @media (max-width:560px){#m5TBtn{display:none!important}}
+/* keep the last footer line clear of the floating buttons */
+@media (max-width:1500px){.site-footer{padding-bottom:140px}}
 @media (max-width:350px){.nav .wrap{gap:4px;padding-left:12px;padding-right:12px}.nav .mark{margin-right:auto;font-size:14px}.nav .wrap>button{margin-left:0;margin-right:0}}
 #rv{min-height:100vh;display:grid;align-items:center;box-sizing:border-box;padding:14px max(4vw,16px);background:var(--bg,#fff);color:var(--ink)}
 #rv .rv-card{width:100%;box-sizing:border-box;max-width:980px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,2vw,26px)}
@@ -2485,7 +2493,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 #rv .rv-cred span{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:rgba(124,58,237,.1);color:var(--accent-strong,var(--accent))}
 #rv .rv-acts{display:flex;flex-wrap:wrap;gap:8px}
 #rv .rv-btn{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--f-body);padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;cursor:pointer}
-#rv .rv-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#rv .rv-btn.pri{background:#7c3aed;border-color:#7c3aed;color:#fff}
 #rv .rv-btn:hover{border-color:var(--accent)}
 #rv .rv-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #rv .rv-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
@@ -2520,6 +2528,9 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
   const txt = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
   const onAI = /ai\.html$/.test(location.pathname);
   const home = onAI ? './' : location.pathname;
+
+  /* keyboard users can focus and scroll the wide panels */
+  $$('#gitlog, .hos-stage, .k-real, .m5-scr').forEach(e => { e.tabIndex = 0; if (!e.hasAttribute('aria-label')) { e.setAttribute('role', 'region'); e.setAttribute('aria-label', e.matches('.m5-scr') ? 'Agent replay output' : (e.closest('#hos') ? 'HOS Analyzer' : 'API pipeline') + ' workflow diagram'); } else if (!e.hasAttribute('role')) e.setAttribute('role', 'region'); });
 
   /* ---------- footer link to the recruiter view ---------- */
   const fnav = $('.site-footer nav.fcol');
