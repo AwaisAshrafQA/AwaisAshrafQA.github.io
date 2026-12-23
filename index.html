@@ -2384,7 +2384,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
       tmr = setTimeout(() => { const d = info(a); pv.innerHTML = `<div class="h"><i>${esc(d.i)}</i>${esc(d.t)}</div><p>${esc(d.d)}<br>${esc(d.u)}</p>`; pv.classList.add('on'); }, 260); });
     document.addEventListener('mouseout', e => { if (!cur) return; if (e.relatedTarget && cur.contains(e.relatedTarget)) return; if (e.target.closest && e.target.closest('a') === cur) { cur = null; clearTimeout(tmr); pv.classList.remove('on'); } });
     document.addEventListener('mousemove', e => { if (!cur) return; const x = Math.min(e.clientX + 18, innerWidth - 276), y = e.clientY + 22 + 110 > innerHeight ? e.clientY - 120 : e.clientY + 22; pv.style.left = x + 'px'; pv.style.top = y + 'px'; }, { passive: true });
-    addEventListener('scroll', () => { if (cur) { cur = null; pv.classList.remove('on'); } }, { passive: true });
+    addEventListener('scroll', () => { if (cur) { cur = null; clearTimeout(tmr); pv.classList.remove('on'); } }, { passive: true });
   }
 
   /* ---------- polish: logo draws itself ---------- */
