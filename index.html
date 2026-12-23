@@ -1249,7 +1249,7 @@ html.anim .head.in .label::after{width:42px}
 
 /* morphing blobs behind section headings */
 .head{position:relative;isolation:isolate}
-.head .blob{position:absolute;z-index:-1;left:-40px;top:-30px;width:260px;height:200px;pointer-events:none;filter:blur(46px);opacity:.28;background:linear-gradient(135deg,#8b5cf6,#22d3ee);border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;animation:morph 12s ease-in-out infinite alternate}
+.head .blob{position:absolute;z-index:-1;left:-40px;top:-30px;width:min(260px,60vw);height:200px;pointer-events:none;filter:blur(46px);opacity:.28;background:linear-gradient(135deg,#8b5cf6,#22d3ee);border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;animation:morph 12s ease-in-out infinite alternate}
 @keyframes morph{33%{border-radius:63% 37% 38% 62% / 55% 34% 66% 45%;transform:translate(40px,10px) rotate(20deg) scale(1.1)}66%{border-radius:35% 65% 52% 48% / 62% 58% 42% 38%;transform:translate(-10px,30px) rotate(-15deg) scale(.95)}100%{border-radius:55% 45% 30% 70% / 40% 60% 40% 60%;transform:translate(25px,-10px) rotate(8deg)}}
 
 /* word-by-word text reveal */
@@ -2027,18 +2027,11 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 .m5-gr.hl .m5-gp button:not(.on){opacity:.5}
 @media (max-width:760px){.m5-gr{grid-template-columns:1fr;gap:20px}.m5-gr svg{display:none}}
 
-/* 5 career pipeline on timeline */
-.timeline .m5-stage{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:3px 9px;border-radius:99px;font:600 11px var(--m5-mono);text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);color:var(--muted);transition:.3s}
-.timeline .m5-stage::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line)}
-.timeline .m5-stage.run{color:var(--accent);border-color:var(--accent)}
-.timeline .m5-stage.run::before{background:var(--accent);animation:m5pulse 1s infinite}
-.timeline .m5-stage.ok{color:var(--m5-okt);border-color:rgba(22,163,74,.5)}
-.timeline .m5-stage.ok::before{background:var(--m5-ok)}
-@keyframes m5pulse{50%{opacity:.3}}
+/* 5 career timeline: line fills as you scroll */
 .m5-tdot{position:absolute;top:0;left:16.66%;width:14px;height:14px;margin:-6px 0 0 -7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px rgba(124,58,237,.2),0 0 18px rgba(124,58,237,.8);z-index:2;pointer-events:none}
-.m5-tfill{position:absolute;left:16.66%;height:2px;margin-top:-1px;background:var(--m5-ok);width:0;z-index:1;pointer-events:none}
+.m5-tfill{position:absolute;left:16.66%;height:2px;margin-top:-1px;background:var(--accent);width:0;z-index:0;pointer-events:none}
 @media (min-width:761px){.timeline::before{top:calc(var(--tl-y,39px) - 1px)}}
-@media (max-width:760px){.m5-tdot,.m5-tfill{display:none}.timeline .m5-stage{grid-column:2;grid-row:1;justify-self:end;align-self:center;margin:0}}
+@media (max-width:760px){.m5-tdot,.m5-tfill{display:none}}
 
 /* polish: odometer */
 .m5-odo{display:inline-flex;vertical-align:top}
@@ -2111,7 +2104,7 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
 @keyframes m5shim{from{background-position:-40% 0,0 0}to{background-position:140% 0,0 0}}
 @media (prefers-reduced-motion:reduce){
   .m5-odo .c,.m5-ln,.m5-code,.m5-bar i{transition:none!important}
-  .m5-list li.run .st,.m5-sky i,.m5-shoot,.m5-caret,.m5-skel::after,.timeline .m5-stage.run::before{animation:none!important}
+  .m5-list li.run .st,.m5-sky i,.m5-shoot,.m5-caret,.m5-skel::after{animation:none!important}
   
 }
 </style>
@@ -2251,17 +2244,14 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
     skel(gr);
   }
 
-  /* ---------- 5. career deploy pipeline ---------- */
+  /* ---------- 5. career timeline ---------- */
   const tl = $('.timeline');
   if (tl) {
-    const lis = $$('li', tl), names = ['build', 'test', 'deploy', 'prod'];
-    lis.forEach((li, i) => li.insertAdjacentHTML('afterbegin', `<span class="m5-stage">${names[i] || 'stage'}</span>`));
     const dot = document.createElement('span'), fill = document.createElement('span'); dot.className = 'm5-tdot'; fill.className = 'm5-tfill'; [dot, fill].forEach(x => x.setAttribute('aria-hidden', 'true')); tl.append(fill, dot);
-    const tdot = $('.tdot', tl), stg = $$('.m5-stage', tl);
+    const tdot = $('.tdot', tl);
     const set = p => {
       const y = tdot ? tdot.offsetTop + tdot.offsetHeight / 2 : 38; tl.style.setProperty('--tl-y', y + 'px'); dot.style.top = y + 'px'; fill.style.top = y + 'px';
       const W = tl.clientWidth * (1 - 2 * .1666); dot.style.left = `calc(16.66% + ${(W * p).toFixed(1)}px)`; fill.style.width = (W * p).toFixed(1) + 'px';
-      const seg = p * (lis.length - 1); stg.forEach((s, i) => s.className = 'm5-stage ' + (seg >= i - .02 ? (i === lis.length - 1 && p < 1 ? 'run' : 'ok') : seg > i - 1 ? 'run' : ''));
     };
     if (RM) set(1); else { let tk = false; const sc = () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false; const r = tl.getBoundingClientRect(); set(clamp((innerHeight * .85 - r.top) / (innerHeight * .55))); }); };
       addEventListener('scroll', sc, { passive: true }); addEventListener('resize', sc); sc(); }
