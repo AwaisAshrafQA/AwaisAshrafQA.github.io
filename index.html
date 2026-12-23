@@ -1532,6 +1532,8 @@ html.anim .head.in .label::after{width:42px}
 /* recruiter quick view */
 .k-quick{position:fixed;left:18px;bottom:18px;z-index:155;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(167,139,250,.45);background:#120c2c;color:#fff;font:600 14px var(--f-body,system-ui);cursor:pointer;box-shadow:0 12px 28px -12px rgba(0,0,0,.6)}
 .k-quick b{color:#fcd34d}
+.k-quick,.k-chatbtn{transition:opacity .25s,visibility .25s}
+html:not(.k-scrolled) .k-quick:not(:focus-visible),html:not(.k-scrolled) .k-chatbtn:not(:focus-visible):not([aria-expanded="true"]){opacity:0;visibility:hidden}
 @media (max-width:1500px){.k-quick:not(:hover):not(:focus-visible){min-width:44px;padding:0;justify-content:center}.k-quick:not(:hover):not(:focus-visible) span{display:none}}
 @media (max-width:760px){.k-quick span{display:none}.ba .side{padding:28px 16px}.ba .side b{font-size:clamp(24px,8vw,48px)}.ba .side span{max-width:calc(50% - 24px);font-size:13.5px}}
 @media (min-width:901px){.about .text{grid-template-rows:auto auto 1fr}}
@@ -1876,6 +1878,9 @@ Decision: <span class="no">no_go</span>  (guardrail: never "go" while a gate fai
   const setChat = on => { chat.classList.toggle('on', on); cbtn.setAttribute('aria-expanded', String(on)); if (on) track('ask_open'); };
   cbtn.addEventListener('click', () => setChat(!chat.classList.contains('on')));
   $('#kChatX').addEventListener('click', () => setChat(false));
+  /* floating buttons stay hidden at the top of the page so they never cover the hero */
+  const onTop = () => document.documentElement.classList.toggle('k-scrolled', scrollY > 40);
+  addEventListener('scroll', onTop, { passive: true }); onTop();
   chat.querySelectorAll('.k-qs button').forEach(b => b.addEventListener('click', () => {
     const [q, a] = QA[+b.dataset.i];
     log.insertAdjacentHTML('beforeend', `<div class="k-msg me">${esc(q)}</div>`);
